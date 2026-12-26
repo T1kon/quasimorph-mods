@@ -1,10 +1,10 @@
 using System;
 using System.IO;
 using System.Reflection;
-using Cinemachine;
 using HarmonyLib;
 using MGSC;
 using Newtonsoft.Json;
+using Unity.Cinemachine;
 using UnityEngine;
 
 namespace PlanetScaling;
@@ -28,8 +28,8 @@ public static class Plugin
     private static string _configDirectory = string.Empty;
     private static TravelingCameraManager? _cameraManager;
     private static CameraRotator? _cameraRotator;
-    private static int _configuredSpaceshipId;
-    private static int _configuredShipScreenCameraId;
+    private static EntityId _configuredSpaceshipId;
+    private static EntityId _configuredShipScreenCameraId;
     private static bool _harmonyInstalled;
 
     [Hook(ModHookType.AfterBootstrap)]
@@ -65,12 +65,12 @@ public static class Plugin
             InstallHarmonyOnce();
 
             Spaceship? spaceship = context.State.Get<Spaceship>();
-            if (spaceship == null || spaceship.GetInstanceID() == _configuredSpaceshipId)
+            if (spaceship == null || spaceship.GetEntityId() == _configuredSpaceshipId)
             {
                 return;
             }
 
-            _configuredSpaceshipId = spaceship.GetInstanceID();
+            _configuredSpaceshipId = spaceship.GetEntityId();
             ConfigureShipVisual(spaceship);
 
             _cameraManager = spaceship.CameraManager;
@@ -95,13 +95,13 @@ public static class Plugin
     {
         _cameraManager = null;
         _cameraRotator = null;
-        _configuredSpaceshipId = 0;
-        _configuredShipScreenCameraId = 0;
+        _configuredSpaceshipId = default;
+        _configuredShipScreenCameraId = default;
     }
 
     internal static void ApplyConfiguredCameraDistance(
         CameraRotator? rotator = null,
-        CinemachineVirtualCamera? camera = null)
+        CinemachineCamera? camera = null)
     {
         if (_cameraManager == null || _cameraRotator == null)
         {
@@ -130,9 +130,9 @@ public static class Plugin
             return;
         }
 
-        CinemachineFramingTransposer? transposer =
-            camera.GetCinemachineComponent<CinemachineFramingTransposer>();
-        if (transposer == null)
+        CinemachinePositionComposer? composer =
+            camera.GetComponent<CinemachinePositionComposer>();
+        if (composer == null)
         {
             return;
         }
@@ -141,7 +141,7 @@ public static class Plugin
         float minDistance = (float)MinCameraDistanceField.GetValue(rotator);
         float maxDistance = (float)MaxCameraDistanceField.GetValue(rotator);
         float vanillaDistance = Mathf.Lerp(minDistance, maxDistance, currentDistanceT);
-        transposer.m_CameraDistance = vanillaDistance * distanceScale;
+        composer.CameraDistance = vanillaDistance * distanceScale;
     }
 
     private static void ConfigureShipVisual(Spaceship spaceship)
@@ -160,8 +160,8 @@ public static class Plugin
 
     private static void ScaleModuleCameraOffsets(Transform visualRoot)
     {
-        foreach (CinemachineVirtualCamera camera in
-                 visualRoot.GetComponentsInChildren<CinemachineVirtualCamera>(includeInactive: true))
+        foreach (CinemachineCamera camera in
+                 visualRoot.GetComponentsInChildren<CinemachineCamera>(includeInactive: true))
         {
             if (!RequiresScaledModuleOffset(camera.name))
             {
@@ -175,7 +175,7 @@ public static class Plugin
                 continue;
             }
 
-            offset.m_Offset *= _config.ShipVisualScale;
+            offset.Offset *= _config.ShipVisualScale;
         }
     }
 
@@ -222,17 +222,17 @@ public static class Plugin
 
     }
 
-    private static void ConfigureShipScreenCamera(CinemachineVirtualCamera? camera)
+    private static void ConfigureShipScreenCamera(CinemachineCamera? camera)
     {
-        if (camera == null || camera.GetInstanceID() == _configuredShipScreenCameraId)
+        if (camera == null || camera.GetEntityId() == _configuredShipScreenCameraId)
         {
             return;
         }
 
-        Cinemachine3rdPersonFollow? follow = camera.GetCinemachineComponent<Cinemachine3rdPersonFollow>();
+        CinemachineThirdPersonFollow? follow = camera.GetComponent<CinemachineThirdPersonFollow>();
         if (follow == null)
         {
-            Debug.LogWarning(LogPrefix + "Ship overview camera has no Cinemachine3rdPersonFollow component.");
+            Debug.LogWarning(LogPrefix + "Ship overview camera has no CinemachineThirdPersonFollow component.");
             return;
         }
 
@@ -240,18 +240,18 @@ public static class Plugin
         follow.ShoulderOffset *= scale;
         follow.VerticalArmLength *= scale;
         follow.CameraDistance *= scale;
-        follow.CameraRadius *= scale;
-        _configuredShipScreenCameraId = camera.GetInstanceID();
+        follow.AvoidObstacles.CameraRadius *= scale;
+        _configuredShipScreenCameraId = camera.GetEntityId();
     }
 
-    private static CinemachineVirtualCamera? GetShipScreenCamera()
+    private static CinemachineCamera? GetShipScreenCamera()
     {
         if (_cameraManager == null)
         {
             return null;
         }
 
-        return ShipScreenCameraField.GetValue(_cameraManager) as CinemachineVirtualCamera;
+        return ShipScreenCameraField.GetValue(_cameraManager) as CinemachineCamera;
     }
 
     private static ModConfig LoadConfig()
@@ -407,7 +407,7 @@ internal static class CameraRotatorHandleZoomInputPatch
 internal static class CameraRotatorInitializeWithCameraPatch
 {
     [HarmonyPostfix]
-    private static void Postfix(CameraRotator __instance, CinemachineVirtualCamera cam)
+    private static void Postfix(CameraRotator __instance, CinemachineCamera cam)
     {
         Plugin.ApplyConfiguredCameraDistance(__instance, cam);
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Runtime.CompilerServices;
 using ModConfigMenu;
 using ModConfigMenu.Contracts;
 using ModConfigMenu.Implementations;
@@ -29,7 +30,7 @@ internal static class McmIntegration
         _save = save;
         try
         {
-            ModConfigMenuAPI.RegisterModConfig("PlanetScaling", CreateValues(config), OnSave);
+            Register(config);
             _registered = true;
             Debug.Log(LogPrefix + "Registered in Mod Configuration Menu.");
             return true;
@@ -48,6 +49,13 @@ internal static class McmIntegration
         }
 
         return false;
+    }
+
+    // Keep optional MCM types out of the method Mono compiles before entering the try block.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Register(ModConfig config)
+    {
+        ModConfigMenuAPI.RegisterModConfig("PlanetScaling", CreateValues(config), OnSave);
     }
 
     private static List<IConfigValue> CreateValues(ModConfig config)

@@ -18,7 +18,7 @@
   <ItemGroup>
     <Reference Include="Assembly-CSharp" HintPath="$(GameManagedDir)\Assembly-CSharp.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(GameManagedDir)\0Harmony.dll" Private="false" />
-    <Reference Include="Cinemachine" HintPath="$(GameManagedDir)\Cinemachine.dll" Private="false" />
+    <Reference Include="Unity.Cinemachine" HintPath="$(GameManagedDir)\Unity.Cinemachine.dll" Private="false" />
     <Reference Include="MCM" HintPath="$(McmAssemblyPath)" Private="false" />
     <Reference Include="Newtonsoft.Json" HintPath="$(GameManagedDir)\Newtonsoft.Json.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(GameManagedDir)\UnityEngine.dll" Private="false" />
